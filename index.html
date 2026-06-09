@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Bulk SMS Sender</title>
+
+<link rel="icon" href="data:,">
+
+<style>
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  font-family:Arial, sans-serif;
+  background:linear-gradient(135deg,#eaf4ff,#f8fbff,#eef7f1);
+  min-height:100vh;
+  margin:0;
+  padding:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.container{
+  width:100%;
+  max-width:560px;
+  background:rgba(255,255,255,0.92);
+  padding:28px;
+  border-radius:22px;
+  box-shadow:0 20px 50px rgba(0,0,0,0.12);
+  border:1px solid rgba(255,255,255,0.8);
+}
+
+h2{
+  text-align:center;
+  margin:0 0 25px;
+  font-size:28px;
+  color:#172033;
+  font-weight:800;
+}
+
+input,
+textarea,
+button{
+  width:100%;
+  margin-top:16px;
+  padding:15px 16px;
+  border-radius:14px;
+  border:1px solid #d7dde8;
+  font-size:15px;
+  outline:none;
+}
+
+input,
+textarea{
+  background:#f9fbff;
+  color:#222;
+}
+
+input:focus,
+textarea:focus{
+  border-color:#007bff;
+  box-shadow:0 0 0 4px rgba(0,123,255,0.12);
+  background:#fff;
+}
+
+textarea{
+  min-height:130px;
+  resize:vertical;
+  line-height:1.6;
+}
+
+button{
+  background:linear-gradient(135deg,#007bff,#0056d6);
+  color:white;
+  border:none;
+  cursor:pointer;
+  font-weight:700;
+  letter-spacing:0.3px;
+  box-shadow:0 12px 25px rgba(0,91,214,0.28);
+  transition:0.3s ease;
+}
+
+button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 16px 35px rgba(0,91,214,0.35);
+}
+
+#status{
+  margin-top:18px;
+  color:#087c45;
+  font-weight:700;
+  background:#eafaf2;
+  padding:12px 14px;
+  border-radius:12px;
+  text-align:center;
+  word-break:break-word;
+}
+
+.preview{
+  margin-top:16px;
+  background:#f6f8fb;
+  padding:14px;
+  border-radius:14px;
+  max-height:170px;
+  overflow:auto;
+  font-size:14px;
+  line-height:1.7;
+  color:#4b5563;
+  border:1px solid #e2e8f0;
+}
+
+.preview:empty,
+#status:empty{
+  display:none;
+}
+
+@media(max-width:600px){
+  body{
+    padding:14px;
+    align-items:flex-start;
+  }
+
+  .container{
+    padding:22px 18px;
+    border-radius:18px;
+    margin-top:20px;
+  }
+
+  h2{
+    font-size:24px;
+  }
+
+  input,
+  textarea,
+  button{
+    font-size:14px;
+    padding:14px;
+  }
+  .whatsapp-btn{
+  background:linear-gradient(135deg,#25D366,#128C7E);
+  box-shadow:0 12px 25px rgba(18,140,126,0.28);
+}
+
+.whatsapp-btn:hover{
+  box-shadow:0 16px 35px rgba(18,140,126,0.35);
+}
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Bulk SMS Sender</h2>
+
+<input type="file" id="excelFile" accept=".xlsx,.xls,.csv">
+
+<textarea id="message" placeholder="Enter your SMS message"></textarea>
+
+<button onclick="sendSMS()">Send SMS</button>
+<button onclick="sendWhatsAppOneByOne()" class="whatsapp-btn">Send via WhatsApp</button>
+
+<div id="status"></div>
+
+<div class="preview" id="preview"></div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+
+let numbers = [];
+
+document.getElementById("excelFile")
+.addEventListener("change", readExcel);
+
+function readExcel(event){
+
+  const file = event.target.files[0];
+
+  if(!file){
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e){
+
+    const data =
+      new Uint8Array(e.target.result);
+
+    const workbook =
+      XLSX.read(data, {
+        type:"array"
+      });
+
+    const firstSheet =
+      workbook.SheetNames[0];
+
+    const worksheet =
+      workbook.Sheets[firstSheet];
+
+    // Read all rows
+    const rows =
+      XLSX.utils.sheet_to_json(
+        worksheet,
+        {header:1}
+      );
+
+    numbers = [];
+
+    // Skip first row (header)
+    for(let i = 1; i < rows.length; i++){
+
+      const cell = rows[i][0];
+
+      if(cell){
+
+        const clean =
+          String(cell)
+          .replace(/\D/g,'');
+
+        if(clean.length >= 10){
+
+          numbers.push(clean);
+        }
+      }
+    }
+
+    document.getElementById("status")
+    .innerHTML =
+      numbers.length + " numbers loaded";
+
+    document.getElementById("preview")
+    .innerHTML =
+      numbers.join("<br>");
+
+    console.log(numbers);
+
+  };
+
+  reader.readAsArrayBuffer(file);
+}
+let currentBatch = 0;
+
+function sendSMS(){
+
+const message =
+document.getElementById("message").value;
+
+if(numbers.length === 0){
+
+```
+alert("No numbers loaded");
+return;
+```
+
+}
+
+if(message.trim() === ""){
+
+```
+alert("Enter message");
+return;
+```
+
+}
+
+const batchSize = 20;
+
+const start =
+currentBatch * batchSize;
+
+const end =
+start + batchSize;
+
+const batch =
+numbers.slice(start, end);
+
+if(batch.length === 0){
+
+```
+alert("All batches completed");
+return;
+```
+
+}
+
+const recipients =
+batch.join(",");
+
+const smsURL =
+`sms:${recipients}?body=${encodeURIComponent(message)}`;
+
+document.getElementById("status")
+.innerHTML =
+`Batch ${currentBatch + 1}
+    sending ${batch.length} members`;
+
+currentBatch++;
+
+window.open(smsURL);
+}
+let currentWhatsApp = 0;
+function sendWhatsAppOneByOne(){
+
+  const message = document.getElementById("message").value;
+
+  if(numbers.length === 0){
+    alert("No numbers loaded");
+    return;
+  }
+
+  if(message.trim() === ""){
+    alert("Enter message");
+    return;
+  }
+
+  if(currentWhatsApp >= numbers.length){
+    alert("All WhatsApp numbers completed");
+    currentWhatsApp = 0;
+    return;
+  }
+
+  const number = numbers[currentWhatsApp];
+
+  const whatsappURL =
+  `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+
+  document.getElementById("status").innerHTML =
+  `Opening WhatsApp ${currentWhatsApp + 1} of ${numbers.length}: ${number}`;
+
+  currentWhatsApp++;
+
+  window.open(whatsappURL, "_blank");
+}
+</script>
+
+</body>
+</html>
